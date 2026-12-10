@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>पोस्टर मेकर</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&family=Eczar:wght@400;700;800&family=Mukta:wght@400;700;800&family=Noto+Sans+Devanagari:wght@400;700;900&family=Yatra+One&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Mukta',sans-serif;background:#1d1f27;color:#eee}
+button,select,input,textarea{font:inherit}
+.top{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#11131a;align-items:center}
+.btn{padding:8px 12px;border:0;border-radius:8px;background:#2d3142;color:#fff;cursor:pointer;display:inline-block}
+.btn.primary{background:#2563eb}
+.btn.green{background:#16a34a}
+.btn.tpl.active{outline:2px solid #facc15}
+select{padding:8px;border-radius:8px;background:#2d3142;color:#fff;border:0}
+.main{display:grid;grid-template-columns:1fr 300px;gap:12px;padding:12px}
+@media(max-width:820px){.main{grid-template-columns:1fr}}
+.stage{display:flex;justify-content:center;align-items:flex-start;background:#0b0c10;border-radius:10px;padding:12px;min-height:300px;overflow:hidden}
+.wrap{position:relative}
+.poster{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#000;box-shadow:0 0 0 1px #333}
+.el{position:absolute;box-sizing:border-box;cursor:move;touch-action:none;user-select:none}
+.el *{pointer-events:none}
+.el.sel{outline:2px dashed #facc15;outline-offset:2px}
+.rh{position:absolute;right:-10px;bottom:-10px;width:26px;height:26px;background:#facc15;border:2px solid #111;border-radius:6px;cursor:nwse-resize;display:block;pointer-events:auto!important;touch-action:none}
+.el.sel .rh{background:#fde047}
+.el.text{display:flex;align-items:center}
+.el.text .t{width:100%;padding:0 12px;line-height:1.25;white-space:pre-wrap;overflow:hidden;word-break:break-word}
+.el.photo{overflow:hidden}
+.el.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.el.photo .ov{position:absolute;inset:0}
+.el.photo .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#666;font-size:24px}
+.el.owner{display:flex;align-items:center;gap:12px;padding:0 14px;overflow:hidden}
+.el.owner .av{height:70%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:0.9em}
+.el.owner .ow{flex:1;min-width:0;line-height:1.25}
+.el.owner .on{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.el.owner .or,.el.owner .op{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side{display:flex;flex-direction:column;gap:12px}
+.panel{background:#171a22;padding:12px;border-radius:10px;font-size:15px}
+.panel label{display:block;margin:10px 0 4px;font-size:13px;color:#aaa}
+.panel input[type=text],.panel textarea,.panel select{width:100%;padding:7px;border-radius:6px;border:1px solid #333;background:#0f1117;color:#eee}
+.panel input[type=color]{width:48px;height:32px;border:0;background:none;padding:0}
+.panel input[type=range]{width:100%}
+.panel .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.panel .row .btn{padding:6px 10px}
+.hint{font-size:13px;color:#888;margin:6px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+#toast.on{opacity:1}
+#offstage{position:fixed;left:-10000px;top:0}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <select id="sizeSel" aria-label="पोस्टरचा आकार"></select>
+  <div id="tplBox" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  <button class="btn" id="changeBtn">Change</button>
+  <button class="btn green" id="shareBtn">Share</button>
+  <button class="btn primary" id="dlBtn">Download</button>
+  <button class="btn" id="linkBtn">🔗</button>
+  <label class="btn">फोटो अपलोड
+    <input type="file" id="photoIn" accept="image/*" hidden>
+  </label>
+</div>
+
+<div class="main">
+  <div class="stage" id="stage">
+    <div class="wrap" id="wrap">
+      <div class="poster" id="poster"></div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel" id="editPanel"></div>
+    <div class="panel">
+      <b>तुमची माहिती</b>
+      <p class="hint">एकदा टाकली की ती साठवली जाईल. कधीही बदलता येईल.</p>
+      <label>नाव</label>
+      <input type="text" id="own_name" placeholder="उदा. राम पाटील">
+      <label>पद</label>
+      <input type="text" id="own_role" placeholder="उदा. Owner">
+      <label>फोन नंबर</label>
+      <input type="text" id="own_phone" placeholder="उदा. 9158858885">
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="offstage"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const stage = $('stage'), wrap = $('wrap'), poster = $('poster'), off = $('offstage');
+
+const FONTS = ['Noto Sans Devanagari','Mukta','Baloo 2','Eczar','Yatra One'];
+
+const SIZES = [
+  {n:'Instagram Post / चौकोनी (डिफॉल्ट)', w:1080, h:1080},
+  {n:'YouTube Thumbnail', w:1280, h:720},
+  {n:'Instagram Portrait', w:1080, h:1350},
+  {n:'Facebook Post', w:1200, h:630},
+  {n:'Website Banner', w:1920, h:1080},
+  {n:'Website Poster', w:1200, h:1600}
+];
+
+const LABEL = {
+  badge:'बॅज (BREAKING NEWS)', headline:'मथळा', body:'मजकूर', date:'तारीख',
+  photo:'फोटो', owner:'तुमची माहिती', panel:'पांढरा कार्ड', redbox:'लाल पट्टी'
+};
+
+// Templates: positions are fractions of poster width/height, so they work for every size.
+const TPLS = [
+  {name:'निळा-नारंगी', bg:'linear-gradient(135deg,#1a3bd6 0%,#0b1f7a 45%,#ff7a00 100%)', els:[
+    {k:'date', t:'text', x:.60,y:.012,w:.36,h:.035, s:{size:22,color:'#fff',align:'right'}},
+    {k:'badge', t:'text', x:.04,y:.05,w:.92,h:.085, s:{size:38,color:'#fff',bg:'#d7262e',align:'center',weight:700,radius:12}},
+    {k:'photo', t:'photo', x:.08,y:.15,w:.84,h:.47, s:{bg:'#fff',radius:8}},
+    {k:'headline', t:'text', x:.08,y:.635,w:.84,h:.09, s:{size:40,color:'#fff',bg:'#1f4fc4',align:'center',weight:700}},
+    {k:'body', t:'text', x:.08,y:.735,w:.84,h:.15, s:{size:26,color:'#111',bg:'#fff',align:'center'}},
+    {k:'owner', t:'owner', x:.08,y:.90,w:.84,h:.08, s:{size:30,color:'#fff',bg:'#2050d0',radius:40}}
+  ]},
+  {name:'पांढरा कार्ड', bg:'linear-gradient(160deg,#1b47c9 0%,#0a1d66 55%,#1b47c9 100%)', els:[
+    {k:'panel', t:'shape', x:.05,y:.05,w:.90,h:.90, s:{bg:'#fff',radius:24}},
+    {k:'date', t:'text', x:.60,y:.005,w:.38,h:.035, s:{size:22,color:'#fff',align:'right'}},
+    {k:'badge', t:'text', x:.10,y:.08,w:.80,h:.07, s:{size:36,color:'#fff',bg:'#e22222',align:'center',weight:700}},
+    {k:'photo', t:'photo', x:.10,y:.17,w:.80,h:.42, s:{bg:'#ddd'}},
+    {k:'headline', t:'text', x:.10,y:.61,w:.80,h:.08, s:{size:38,color:'#fff',bg:'#1a4fb4',align:'center',weight:700}},
+    {k:'body', t:'text', x:.10,y:.70,w:.80,h:.17, s:{size:25,color:'#222',align:'center'}},
+    {k:'owner', t:'owner', x:.10,y:.89,w:.80,h:.07, s:{size:28,color:'#222',bg:'transparent',radius:12,border:true}}
+  ]},
+  {name:'लाल-काळा', bg:'#0b0b0b', els:[
+    {k:'redbox', t:'shape', x:0,y:0,w:.50,h:.36, s:{bg:'#d7262e',radius:0}},
+    {k:'badge', t:'text', x:.03,y:.03,w:.44,h:.30, s:{size:72,color:'#fff',bg:'#111',align:'center',weight:700}},
+    {k:'photo', t:'photo', x:.52,y:.03,w:.45,h:.36, s:{bg:'#333',radius:14}},
+    {k:'date', t:'text', x:.04,y:.41,w:.92,h:.04, s:{size:22,color:'#aaa',align:'left'}},
+    {k:'headline', t:'text', x:.04,y:.45,w:.92,h:.10, s:{size:50,color:'#fff',align:'left',weight:700}},
+    {k:'body', t:'text', x:.04,y:.57,w:.92,h:.27, s:{size:28,color:'#eee',align:'left'}},
+    {k:'owner', t:'owner', x:.04,y:.87,w:.92,h:.10, s:{size:30,color:'#fff',bg:'#d7262e',radius:50}}
+  ]},
+  {name:'नारंगी-निळा', bg:'linear-gradient(120deg,#0e4bd8 0%,#0a2a8a 55%,#ff9f1a 100%)', els:[
+    {k:'badge', t:'text', x:.05,y:.04,w:.90,h:.07, s:{size:34,color:'#0a1a5c',bg:'#ffb400',align:'center',weight:700}},
+    {k:'photo', t:'photo', x:.05,y:.13,w:.90,h:.46, s:{}},
+    {k:'date', t:'text', x:.05,y:.60,w:.90,h:.035, s:{size:22,color:'#fff',align:'right'}},
+    {k:'headline', t:'text', x:.05,y:.64,w:.90,h:.085, s:{size:38,color:'#0a1a5c',bg:'#fff',align:'center',weight:700}},
+    {k:'body', t:'text', x:.05,y:.735,w:.90,h:.14, s:{size:26,color:'#fff',align:'left'}},
+    {k:'owner', t:'owner', x:.05,y:.89,w:.90,h:.08, s:{size:28,color:'#fff',bg:'rgba(255,255,255,.15)',radius:40}}
+  ]}
+];
+
+const state = {
+  size: 0,
+  tpl: 0,
+  texts: {
+    badge: 'BREAKING NEWS',
+    headline: 'येथे मथळा लिहा',
+    body: 'येथे बातमीचा मजकूर लिहा.',
+    date: new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-')
+  },
+  photo: null,
+  els: [],
+  sel: null
+};
+
+let owner = Object.assign({name:'', role:'', phone:''}, JSON.parse(localStorage.getItem('poster_owner') || '{}'));
+
+let drag = null;
+
+function cur(){ return SIZES[state.size]; }
+function sel(){ return state.els.find(e => e.key === state.sel); }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function hex(c){ return /^#[0-9a-f]{6}$/i.test(c) ? c : '#000000'; }
+
+function buildEls(i){
+  return TPLS[i].els.map(d => ({
+    key: d.k, t: d.t, x: d.x, y: d.y, w: d.w, h: d.h,
+    s: Object.assign({
+      font: 'Noto Sans Devanagari', size: 30, color: '#fff', bg: 'transparent',
+      align: 'left', weight: 400, radius: 0, border: false, overlay: 0
+    }, d.s)
+  }));
+}
+
+function place(e, d){
+  const S = cur();
+  d.style.left = (e.x * S.w) + 'px';
+  d.style.top = (e.y * S.h) + 'px';
+  d.style.width = (e.w * S.w) + 'px';
+  d.style.height = (e.h * S.h) + 'px';
+}
+
+function styleNode(d, e, f){
+  place(e, d);
+  d.style.background = e.s.bg;
+  d.style.borderRadius = (e.s.radius * f) + 'px';
+  if (e.s.border) d.style.border = '2px solid ' + e.s.color;
+
+  if (e.t === 'text'){
+    const t = d.querySelector('.t');
+    t.style.fontFamily = "'" + e.s.font + "', sans-serif";
+    t.style.fontSize = (e.s.size * f) + 'px';
+    t.style.color = e.s.color;
+    t.style.fontWeight = e.s.weight;
+    t.style.textAlign = e.s.align;
+  }
+  if (e.t === 'owner'){
+    d.style.color = e.s.color;
+    d.style.fontFamily = "'" + e.s.font + "', sans-serif";
+    d.querySelector('.on').style.fontSize = (e.s.size * f) + 'px';
+    d.querySelector('.or').style.fontSize = (e.s.size * f * 0.75) + 'px';
+    d.querySelector('.op').style.fontSize = (e.s.size * f * 0.75) + 'px';
+    d.querySelector('.av').style.fontSize = (e.s.size * f) + 'px';
+  }
+  if (e.t === 'photo'){
+    d.querySelector('.ov').style.background = 'rgba(0,0,0,' + e.s.overlay + ')';
+    const ph = d.querySelector('.ph');
+    if (ph) ph.style.fontSize = (28 * f) + 'px';
+  }
+}
+
+function fillNode(d, e){
+  if (e.t === 'text') d.querySelector('.t').textContent = state.texts[e.key] || '';
+  if (e.t === 'owner'){
+    d.querySelector('.on').textContent = owner.name || 'नाव';
+    d.querySelector('.or').textContent = owner.role || 'पद';
+    d.querySelector('.op').textContent = '📞 ' + (owner.phone || 'फोन नंबर');
+  }
+}
+
+function renderPoster(){
+  const S = cur(), f = S.w / 1080;
+  poster.style.width = S.w + 'px';
+  poster.style.height = S.h + 'px';
+  poster.style.background = TPLS[state.tpl].bg;
+  poster.innerHTML = '';
+
+  state.els.forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'el ' + e.t + (state.sel === e.key ? ' sel' : '');
+    d.dataset.key = e.key;
+    if (e.t === 'text') d.innerHTML = '<div class="t"></div>';
+    if (e.t === 'photo') d.innerHTML = (state.photo ? '<img src="' + state.photo + '">' : '<div class="ph">फोटो अपलोड करा</div>') + '<div class="ov"></div>';
+    if (e.t === 'owner') d.innerHTML = '<div class="av">👤</div><div class="ow"><div class="on"></div><div class="or"></div><div class="op"></div></div>';
+    d.insertAdjacentHTML('beforeend', '<div class="rh"></div>');
+    styleNode(d, e, f);
+    fillNode(d, e);
+    d.addEventListener('pointerdown', ev => {
+      if (ev.target.classList.contains('rh')) return;
+      startDrag(ev, e, d, 'move');
+    });
+    d.querySelector('.rh').addEventListener('pointerdown', ev => startDrag(ev, e, d, 'resize'));
+    poster.appendChild(d);
+  });
+  fit();
+}
+
+function markSel(){
+  poster.querySelectorAll('.el').forEach(n => n.classList.toggle('sel', n.dataset.key === state.sel));
+}
+
+function startDrag(ev, e, d, mode){
+  ev.preventDefault();
+  ev.stopPropagation();
+  state.sel = e.key;
+  markSel();
+  renderEditPanel();
+  const S = cur();
+  drag = {
+    e, d, mode, sx: ev.clientX, sy: ev.clientY,
+    ox: e.x, oy: e.y, ow: e.w, oh: e.h,
+    k: poster.getBoundingClientRect().width / S.w
+  };
+  try { d.setPointerCapture(ev.pointerId); } catch(_){}
+}
+
+window.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const S = cur();
+  const dx = (ev.clientX - drag.sx) / drag.k / S.w;
+  const dy = (ev.clientY - drag.sy) / drag.k / S.h;
+  const e = drag.e;
+  if (drag.mode === 'move'){
+    e.x = clamp(drag.ox + dx, 0, 1 - e.w);
+    e.y = clamp(drag.oy + dy, 0, 1 - e.h);
+  } else {
+    e.w = clamp(drag.ow + dx, 0.04, 1 - e.x);
+    e.h = clamp(drag.oh + dy, 0.03, 1 - e.y);
+  }
+  place(e, drag.d);
+});
+window.addEventListener('pointerup', () => drag = null);
+window.addEventListener('pointercancel', () => drag = null);
+
+stage.addEventListener('pointerdown', ev => {
+  if (ev.target === stage || ev.target === wrap || ev.target === poster){
+    state.sel = null;
+    markSel();
+    renderEditPanel();
+  }
+});
+
+function fit(){
+  const S = cur();
+  const avail = stage.clientWidth - 24;
+  const s = Math.min(1, avail / S.w, (window.innerHeight * 0.78) / S.h);
+  poster.style.transform = 'scale(' + s + ')';
+  wrap.style.width = (S.w * s) + 'px';
+  wrap.style.height = (S.h * s) + 'px';
+}
+
+function renderEditPanel(){
+  const p = $('editPanel'), e = sel();
+  if (!e){
+    p.innerHTML = '<b>घटक निवडा</b><p class="hint">पोस्टरवरील कोणत्याही घटकावर क्लिक करा. तो ड्रॅग करून हलवता येतो; कोपऱ्यातील पिवळ्या चौकोनाने आकार बदलता येतो.</p>';
+    return;
+  }
+  const isT = e.t === 'text', isO = e.t === 'owner', isP = e.t === 'photo', isS = e.t === 'shape';
+  let h = '<b>' + LABEL[e.key] + '</b>';
+
+  if (isT){
+    h += '<label>मजकूर</label><textarea id="pTxt" rows="3"></textarea>';
+  }
+  if (isT || isO){
+    h += '<label>फॉन्ट</label><select id="pFont">' +
+      FONTS.map(f => '<option' + (f === e.s.font ? ' selected' : '') + '>' + f + '</option>').join('') +
+      '</select>';
+    h += '<label>आकार: <span id="sv">' + e.s.size + '</span></label><input type="range" id="pSize" min="12" max="120" value="' + e.s.size + '">';
+    h += '<label>मजकुराचा रंग</label><input type="color" id="pColor" value="' + hex(e.s.color) + '">';
+  }
+  if (!isP){
+    h += '<label>पार्श्वभूमी रंग</label><div class="row"><input type="color" id="pBg" value="' + hex(e.s.bg) + '"><label style="margin:0"><input type="checkbox" id="pNoBg" ' + (e.s.bg === 'transparent' ? 'checked' : '') + '> पार्श्वभूमी नाही</label></div>';
+  }
+  h += '<label>रुंदी: <span id="wv">' + Math.round(e.w * 100) + '%</span></label><input type="range" id="pW" min="4" max="100" value="' + Math.round(e.w * 100) + '">';
+  h += '<label>उंची: <span id="hv">' + Math.round(e.h * 100) + '%</span></label><input type="range" id="pH" min="3" max="100" value="' + Math.round(e.h * 100) + '">';
+  h += '<label>कोपऱ्यांची गोलाई: <span id="rv">' + e.s.radius + '</span></label><input type="range" id="pRad" min="0" max="80" value="' + e.s.radius + '">';
+  if (isT){
+    h += '<label>अलाइनमेंट</label><div class="row"><button class="btn" data-al="left">डावे</button><button class="btn" data-al="center">मध्य</button><button class="btn" data-al="right">उजवे</button></div>';
+    h += '<label style="margin-top:10px"><input type="checkbox" id="pBold" ' + (e.s.weight >= 700 ? 'checked' : '') + '> ठळक (Bold)</label>';
+  }
+  if (isP){
+    h += '<label>फोटो बदला</label><input type="file" id="pPh" accept="image/*">';
+    h += '<label>काळा थर (Overlay): <span id="ovv">' + Math.round(e.s.overlay * 100) + '%</span></label><input type="range" id="pOv" min="0" max="0.9" step="0.05" value="' + e.s.overlay + '">';
+  }
+  if (isO){
+    h += '<p class="hint">तुमची माहिती उजवीकडील "तुमची माहिती" विभागात बदला.</p>';
+  }
+  p.innerHTML = h;
+
+  if (isT) $('pTxt').value = state.texts[e.key];
+
+  const on = (id, fn) => { const x = $(id); if (x){ x.oninput = fn; x.onchange = fn; } };
+  on('pTxt', ev => { state.texts[e.key] = ev.target.value; renderPoster(); });
+  on('pFont', ev => { e.s.font = ev.target.value; renderPoster(); });
+  on('pSize', ev => { e.s.size = +ev.target.value; $('sv').textContent = e.s.size; renderPoster(); });
+  on('pColor', ev => { e.s.color = ev.target.value; renderPoster(); });
+  on('pBg', ev => { const nb = $('pNoBg'); if (nb) nb.checked = false; e.s.bg = ev.target.value; renderPoster(); });
+  on('pNoBg', ev => { e.s.bg = ev.target.checked ? 'transparent' : $('pBg').value; renderPoster(); });
+  on('pRad', ev => { e.s.radius = +ev.target.value; $('rv').textContent = e.s.radius; renderPoster(); });
+  on('pW', ev => { e.w = Math.min(+ev.target.value / 100, 1 - e.x); $('wv').textContent = Math.round(e.w * 100) + '%'; renderPoster(); });
+  on('pH', ev => { e.h = Math.min(+ev.target.value / 100, 1 - e.y); $('hv').textContent = Math.round(e.h * 100) + '%'; renderPoster(); });
+  on('pBold', ev => { e.s.weight = ev.target.checked ? 700 : 400; renderPoster(); });
+  on('pOv', ev => { e.s.overlay = +ev.target.value; $('ovv').textContent = Math.round(e.s.overlay * 100) + '%'; renderPoster(); });
+  document.querySelectorAll('[data-al]').forEach(b => b.onclick = () => { e.s.align = b.dataset.al; renderPoster(); });
+  const ph = $('pPh');
+  if (ph) ph.onchange = () => { if (ph.files[0]) loadPhoto(ph.files[0]); };
+}
+
+function loadPhoto(file){
+  const r = new FileReader();
+  r.onload = () => { state.photo = r.result; renderPoster(); };
+  r.readAsDataURL(file);
+}
+
+function applyTpl(i){
+  state.tpl = i;
+  state.els = buildEls(i);
+  state.sel = null;
+  document.querySelectorAll('.tpl').forEach((b, j) => b.classList.toggle('active', j === i));
+  renderPoster();
+  renderEditPanel();
+}
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+async function capture(){
+  const S = cur();
+  const c = poster.cloneNode(true);
+  c.removeAttribute('id');
+  c.style.transform = 'none';
+  c.style.position = 'absolute';
+  c.style.left = '0';
+  c.style.top = '0';
+  c.querySelectorAll('.rh').forEach(n => n.remove());
+  c.querySelectorAll('.sel').forEach(n => n.classList.remove('sel'));
+  off.appendChild(c);
+  try {
+    return await html2canvas(c, {width: S.w, height: S.h, scale: 1, backgroundColor: null, useCORS: true});
+  } finally {
+    off.removeChild(c);
+  }
+}
+
+function downloadCanvas(cv){
+  const S = cur();
+  const a = document.createElement('a');
+  a.download = 'poster-' + S.w + 'x' + S.h + '.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+
+async function download(){
+  try { downloadCanvas(await capture()); }
+  catch(err){ toast('डाउनलोड अयशस्वी झाले'); }
+}
+
+async function share(){
+  try {
+    const cv = await capture();
+    cv.toBlob(async blob => {
+      const file = new File([blob], 'poster.png', {type: 'image/png'});
+      if (navigator.canShare && navigator.canShare({files: [file]})){
+        try { await navigator.share({files: [file], title: 'पोस्टर'}); } catch(_){}
+      } else {
+        downloadCanvas(cv);
+        toast('शेअर सपोर्ट नाही, PNG डाउनलोड केला');
+      }
+    });
+  } catch(err){ toast('शेअर अयशस्वी झाले'); }
+}
+
+// ---- Init ----
+const sizeSel = $('sizeSel');
+SIZES.forEach((s, i) => sizeSel.add(new Option(s.n + ' — ' + s.w + '×' + s.h, i)));
+sizeSel.onchange = () => { state.size = +sizeSel.value; renderPoster(); };
+
+const tplBox = $('tplBox');
+TPLS.forEach((t, i) => {
+  const b = document.createElement('button');
+  b.className = 'btn tpl';
+  b.textContent = (i + 1) + '. ' + t.name;
+  b.onclick = () => applyTpl(i);
+  tplBox.appendChild(b);
+});
+
+$('changeBtn').onclick = () => applyTpl((state.tpl + 1) % TPLS.length);
+$('dlBtn').onclick = download;
+$('shareBtn').onclick = share;
+$('linkBtn').onclick = () => {
+  navigator.clipboard.writeText(location.href)
+    .then(() => toast('लिंक कॉपी झाली'))
+    .catch(() => toast(location.href));
+};
+$('photoIn').onchange = e => { if (e.target.files[0]) loadPhoto(e.target.files[0]); };
+
+$('own_name').value = owner.name;
+$('own_role').value = owner.role;
+$('own_phone').value = owner.phone;
+['own_name', 'own_role', 'own_phone'].forEach(id => {
+  $(id).oninput = () => {
+    owner.name = $('own_name').value;
+    owner.role = $('own_role').value;
+    owner.phone = $('own_phone').value;
+    localStorage.setItem('poster_owner', JSON.stringify(owner));
+    renderPoster();
+  };
+});
+
+window.addEventListener('resize', fit);
+state.els = buildEls(0);
+applyTpl(0);
+</script>
+</body>
+</html>
